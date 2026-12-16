@@ -967,6 +967,56 @@
             }
         }
 
+        // Menarik data riwayat terbaru dari Google Spreadsheet (via doGet)
+        function fetchFromSpreadsheet() {
+            const btn = document.getElementById('btnSync');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>Menyinkronkan...</span>`;
+
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(function(data) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHTML;
+                        if (Array.isArray(data)) {
+                            trialHistory = data;
+                            localStorage.setItem('trial_drilling_p2_logs', JSON.stringify(trialHistory));
+                            renderHistoryTable();
+                            showToast(`Berhasil sinkron ${data.length} data dari Spreadsheet!`, '🔄');
+                        }
+                    })
+                    .withFailureHandler(function(err) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHTML;
+                        showToast('Gagal sinkron: ' + err.message, '⚠️');
+                    })
+                    .getRiwayatTrial();
+            } else if (gasWebAppUrl) {
+                fetch(`${gasWebAppUrl}?action=getData`)
+                    .then(res => res.json())
+                    .then(data => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHTML;
+                        if (Array.isArray(data)) {
+                            trialHistory = data;
+                            localStorage.setItem('trial_drilling_p2_logs', JSON.stringify(trialHistory));
+                            renderHistoryTable();
+                            showToast(`Berhasil sinkron ${data.length} data dari Spreadsheet!`, '🔄');
+                        }
+                    })
+                    .catch(err => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHTML;
+                        showToast('Gagal terhubung ke Spreadsheet. Pastikan deployment Web App terbaru.', '⚠️');
+                    });
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                showToast('URL Web App belum diatur di menu Koneksi Spreadsheet.', '⚠️');
+            }
+        }
+
         function renderHistoryTable() {
             const tbody = document.getElementById('history-table-body');
             document.getElementById('history-count').textContent = trialHistory.length;
@@ -975,6 +1025,116 @@
                 tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada data trial yang dicatat.</td></tr>`;
                 return;
             }
+
+            tbody.innerHTML = trialHistory.map(item => {
+                let badgeClass = 'bg-emerald-100 text-emerald-800';
+                if (item.statusTrial && item.statusTrial.includes('ADJUST')) badgeClass = 'bg-amber-100 text-amber-800';
+                if (item.statusTrial && item.statusTrial.includes('NG')) badgeClass = 'bg-rose-100 text-rose-800';
+
+                const fotoLink = item.fotoUrl && String(item.fotoUrl).startsWith('http')
+                    ? `<a href="${item.fotoUrl}" target="_blank" class="inline-block mt-1 text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-semibold underline">📷 Lihat Foto</a>`
+                    : (item.fotoBase64 ? '<span class="inline-block mt-1 text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold">📷 Foto Terlampir</span>' : '');
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-800">${item.tanggal || '-'}</div>
+                            <div class="text-xs text-slate-500">${item.operator || '-'}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-800">Tebal ${item.tebalMaterial || '-'} mm</div>
+                            <div class="text-xs text-slate-500">${item.jenisMaterial || '-'}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="font-bold text-blue-700">${item.tipeInsert || '-'}</span> &bull; Ø ${item.diameterDrill || '-'} mm
+                            <div class="text-xs text-slate-500">${item.kodeInsert || '-'}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="text-xs"><span class="text-slate-500">Spindle:</span> <strong>${item.aktualFrekSpindle || '-'} Hz</strong></div>
+                            <div class="text-xs"><span class="text-slate-500">Slider:</span> <strong class="text-emerald-700">${item.aktualFrekSlider || '-'} Hz</strong></div>
+                        </td>
+                        <td class="px-4 py-3 text-xs">
+                            <div>Vf: <strong>${item.aktualVf || '-'}</strong> mm/min</div>
+                            <div>Vc: ${item.aktualVc || '-'} m/min</div>
+                        </td>
+                        <td class="px-4 py-3 text-xs">
+                            <div>${item.bentukChip || '-'}</div>
+                            <div class="text-slate-500 mt-0.5">
+                                <span class="font-medium text-blue-700">Spd:</span> ${item.ampereSpindle || '-'}A / ${item.torsiSpindle || '-'}% | 
+                                <span class="font-medium text-emerald-700">Sld:</span> ${item.ampereSlider || '-'}A / ${item.torsiSlider || '-'}%
+                            </div>
+                            ${fotoLink}
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass}">
+                                ${item.statusTrial || '-'}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportCSV() {
+            if (trialHistory.length === 0) {
+                showToast('Tidak ada data untuk di-export.', '⚠️');
+                return;
+            }
+
+            // Definisikan kolom CSV yang rapi dan berurutan sesuai Spreadsheet
+            const columns = [
+                { key: 'tanggal', label: 'Tanggal Trial' },
+                { key: 'operator', label: 'Operator / PIC' },
+                { key: 'mesin', label: 'Mesin' },
+                { key: 'jenisMaterial', label: 'Jenis Material' },
+                { key: 'tebalMaterial', label: 'Tebal Material (mm)' },
+                { key: 'jumlahLubang', label: 'Jumlah Lubang' },
+                { key: 'tipeInsert', label: 'Tipe Insert' },
+                { key: 'diameterDrill', label: 'Diameter U-Drill (mm)' },
+                { key: 'kodeInsert', label: 'Kode Insert' },
+                { key: 'kondisiInsert', label: 'Kondisi Insert' },
+                { key: 'aktualFrekSpindle', label: 'Aktual Frek. Spindle (Hz)' },
+                { key: 'aktualFrekSlider', label: 'Aktual Frek. Slider (Hz)' },
+                { key: 'aktualRpmSpindle', label: 'Aktual RPM Spindle' },
+                { key: 'aktualVc', label: 'Aktual Vc (m/min)' },
+                { key: 'aktualVf', label: 'Aktual Vf (mm/min)' },
+                { key: 'ampereSpindle', label: 'Arus Spindle (A)' },
+                { key: 'torsiSpindle', label: 'Torsi Spindle (%)' },
+                { key: 'ampereSlider', label: 'Arus Slider (A)' },
+                { key: 'torsiSlider', label: 'Torsi Slider (%)' },
+                { key: 'statusCoolant', label: 'Status Coolant' },
+                { key: 'bentukChip', label: 'Bentuk Chip' },
+                { key: 'kualitasLubang', label: 'Kualitas Lubang' },
+                { key: 'statusTrial', label: 'Status Keputusan' },
+                { key: 'catatan', label: 'Catatan Tambahan' },
+                { key: 'fotoUrl', label: 'Link Foto Hasil Material' }
+            ];
+
+            const headerRow = columns.map(col => `"${col.label}"`).join(',');
+            const csvRows = trialHistory.map(row => {
+                return columns.map(col => {
+                    let val = row[col.key];
+                    if (col.key === 'fotoUrl' && !val) {
+                        val = row.fotoBase64 ? 'Foto Terlampir (Lihat Google Drive)' : '-';
+                    }
+                    if (val === undefined || val === null || val === '') val = '-';
+                    return `"${String(val).replace(/"/g, '""')}"`;
+                }).join(',');
+            });
+
+            // Tambahkan UTF-8 BOM (\uFEFF) agar Excel di Windows langsung memisahkan kolom dengan rapi
+            const csvContent = '\uFEFF' + [headerRow, ...csvRows].join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Laporan_Trial_Drilling_P2_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh!', '📥');
+        }
 
             tbody.innerHTML = trialHistory.map(item => {
                 let badgeClass = 'bg-emerald-100 text-emerald-800';
