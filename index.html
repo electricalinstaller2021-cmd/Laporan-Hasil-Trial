@@ -1136,69 +1136,6 @@
             showToast('File CSV berhasil diunduh!', '📥');
         }
 
-            tbody.innerHTML = trialHistory.map(item => {
-                let badgeClass = 'bg-emerald-100 text-emerald-800';
-                if (item.statusTrial.includes('ADJUST')) badgeClass = 'bg-amber-100 text-amber-800';
-                if (item.statusTrial.includes('NG')) badgeClass = 'bg-rose-100 text-rose-800';
-
-                return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3">
-                            <div class="font-bold text-slate-800">${item.tanggal}</div>
-                            <div class="text-xs text-slate-500">${item.operator}</div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="font-semibold text-slate-800">Tebal ${item.tebalMaterial} mm</div>
-                            <div class="text-xs text-slate-500">${item.jenisMaterial}</div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <span class="font-bold text-blue-700">${item.tipeInsert}</span> &bull; Ø ${item.diameterDrill} mm
-                            <div class="text-xs text-slate-500">${item.kodeInsert}</div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="text-xs"><span class="text-slate-500">Spindle:</span> <strong>${item.aktualFrekSpindle} Hz</strong></div>
-                            <div class="text-xs"><span class="text-slate-500">Slider:</span> <strong class="text-emerald-700">${item.aktualFrekSlider} Hz</strong></div>
-                        </td>
-                        <td class="px-4 py-3 text-xs">
-                            <div>Vf: <strong>${item.aktualVf}</strong> mm/min</div>
-                            <div>Vc: ${item.aktualVc} m/min</div>
-                        </td>
-                        <td class="px-4 py-3 text-xs">
-                            <div>${item.bentukChip}</div>
-                            <div class="text-slate-500 mt-0.5">
-                                <span class="font-medium text-blue-700">Spd:</span> ${item.ampereSpindle}A / ${item.torsiSpindle || item.cycleTime || '-'}% | 
-                                <span class="font-medium text-emerald-700">Sld:</span> ${item.ampereSlider || '-'}A / ${item.torsiSlider || '-'}%
-                            </div>
-                            ${item.fotoBase64 ? '<span class="inline-block mt-1 text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold">📷 Foto Terlampir</span>' : ''}
-                        </td>
-                        <td class="px-4 py-3">
-                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass}">
-                                ${item.statusTrial}
-                            </span>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function exportCSV() {
-            if (trialHistory.length === 0) {
-                showToast('Tidak ada data untuk di-export.', '⚠️');
-                return;
-            }
-            const headers = Object.keys(trialHistory[0]);
-            const csvRows = [
-                headers.join(','),
-                ...trialHistory.map(row => headers.map(field => `"${String(row[field]).replace(/"/g, '""')}"`).join(','))
-            ];
-            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Trial_Drilling_P2_${new Date().toISOString().slice(0,10)}.csv`;
-            a.click();
-        }
-
         // =========================================================================
         // 6. UI NAVIGATION & MODALS
         // =========================================================================
