@@ -1,866 +1,1103 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Laporan Trial Mesin Profesional</title>
+    <title>Trial Drilling P2 - Parameter & Logbook</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- html2pdf library for PDF export -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
-                }
-            }
-        }
-    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        @media print {
-            body { background: white !important; }
-            .no-print { display: none !important; }
-            .print-shadow { box-shadow: none !important; }
-            .page-break-inside-avoid { page-break-inside: avoid; break-inside: avoid; }
-            tr { page-break-inside: avoid; break-inside: avoid; }
-        }
-        /* Page break prevention rules for PDF generation */
-        .page-break-inside-avoid {
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-        tr {
-            page-break-inside: avoid;
-            break-inside: avoid;
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
         }
         /* Custom scrollbar */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans h-full antialiased flex flex-col xl:flex-row overflow-x-hidden">
+<body class="text-slate-800 antialiased pb-12">
 
-    <!-- PANEL KIRI: FORM INPUT & PENGATURAN LAPORAN -->
-    <aside class="w-full xl:w-5/12 bg-white border-r border-slate-200 flex flex-col h-full z-10 shadow-sm no-print">
-        <!-- Header Sidebar -->
-        <div class="p-6 border-b border-slate-100 bg-slate-900 text-white flex items-center justify-between">
+    <!-- Navbar / Header -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                    <i class="fa-solid fa-gears text-white text-lg"></i>
+                <div class="bg-blue-600 p-2 rounded-lg shadow-inner">
+                    <i data-lucide="drill" class="w-6 h-6 text-white"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-lg leading-tight">Trial Engineering Suite</h1>
-                    <p class="text-xs text-slate-400">Generator Laporan & Analisis PICA</p>
+                    <h1 class="font-bold text-lg sm:text-xl tracking-tight leading-none">TRIAL DRILLING <span class="text-blue-400">P2</span></h1>
+                    <p class="text-xs text-slate-400 mt-0.5">Parameter Mesin & Evaluasi U-Drill (SPMX / WCMX)</p>
                 </div>
-            </div>
-            <button onclick="resetForm()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 transition flex items-center space-x-1">
-                <i class="fa-solid fa-rotate-right"></i>
-                <span>Reset</span>
-            </button>
-        </div>
-
-        <!-- Scrollable Form Container -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-6">
-            
-            <!-- 1. Informasi Umum & Proyek -->
-            <div class="space-y-4">
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                    <i class="fa-solid fa-file-lines text-indigo-600"></i>
-                    <span>1. Informasi Umum & Proyek</span>
-                </h2>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Nomor Dokumen</label>
-                        <input type="text" id="docNo" value="TR-ENG/2026/X-042" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Pelaksanaan</label>
-                        <input type="date" id="trialDate" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Nama Mesin / Proyek <span class="text-rose-500">*</span></label>
-                    <input type="text" id="projectTitle" value="Automatic High-Speed Drilling Machine Unit A" placeholder="Contoh: Automatic High-Speed Drilling Machine Unit A" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" oninput="updatePreview()">
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Lead Engineer / Pelapor</label>
-                        <input type="text" id="engineerName" value="Ahmad Fauzi, S.T." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" oninput="updatePreview()">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-600 mb-1">Departemen / Divisi</label>
-                        <input type="text" id="department" value="Mechanical & Automation R&D" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" oninput="updatePreview()">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Deskripsi Teknis Mesin / Spesifikasi Utama <span class="text-rose-500">*</span></label>
-                    <textarea id="machineDescription" rows="3" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" oninput="updatePreview()">Evaluasi komprehensif performa elektromekanis mesin drilling otomatis untuk menguji kestabilan feeding, waktu pemakanan, serta tingkat akurasi kedalaman lubang pada berbagai variasi frekuensi.</textarea>
-                </div>
-            </div>
-
-            <!-- 2. Data Hasil Trial / Pengukuran Parameter (CRUD) -->
-            <div class="space-y-4 pt-4 border-t border-slate-100">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                        <i class="fa-solid fa-table-columns text-indigo-600"></i>
-                        <span>2. Data Hasil Pengukuran & Parameter Trial</span>
-                    </h2>
-                    <button onclick="addTrialDataRow()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition flex items-center space-x-1">
-                        <i class="fa-solid fa-plus text-[10px]"></i>
-                        <span>Tambah Data</span>
-                    </button>
-                </div>
-                <p class="text-xs text-slate-500">Catat parameter operasional mesin (misal: feeding 10 Hz) beserta hasil waktu atau performa yang didapat.</p>
-                
-                <div id="trialDataContainer" class="space-y-3">
-                    <!-- Dinamis item akan di-generate via JavaScript -->
-                </div>
-            </div>
-
-            <!-- 3. Action Trial yang Dilakukan (CRUD) -->
-            <div class="space-y-4 pt-4 border-t border-slate-100">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                        <i class="fa-solid fa-list-check text-indigo-600"></i>
-                        <span>3. Action Trial yang Dilakukan</span>
-                    </h2>
-                    <button onclick="addActionTrialItem()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition flex items-center space-x-1">
-                        <i class="fa-solid fa-plus text-[10px]"></i>
-                        <span>Tambah Action</span>
-                    </button>
-                </div>
-                <p class="text-xs text-slate-500">Tambahkan rangkaian tahapan action pengujian yang dilakukan beserta parameter targetnya (akan bertambah ke bawah).</p>
-                
-                <div id="actionTrialContainer" class="space-y-4">
-                    <!-- Dinamis item akan di-generate via JavaScript -->
-                </div>
-            </div>
-
-            <!-- 4. Analisis PICA (Problem Identification & Corrective Action sesuai Referensi) -->
-            <div class="space-y-4 pt-4 border-t border-slate-100">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                        <i class="fa-solid fa-table-list text-indigo-600"></i>
-                        <span>4. Analisis PICA (Problem, Corrective Action, Root Cause)</span>
-                    </h2>
-                    <button onclick="addPicaRow()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition flex items-center space-x-1">
-                        <i class="fa-solid fa-plus text-[10px]"></i>
-                        <span>Tambah Baris PICA</span>
-                    </button>
-                </div>
-                <p class="text-xs text-slate-500">Formulasi temuan masalah, tindakan korektif, Due Date, PIC, Root Cause, dan Note.</p>
-
-                <div id="picaContainer" class="space-y-4">
-                    <!-- Dinamis PICA rows -->
-                </div>
-
-                <div class="pt-2">
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Status Keseluruhan Trial</label>
-                    <select id="trialStatus" onchange="updatePreview()" class="text-xs font-semibold w-full px-3 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg focus:outline-none">
-                        <option value="Conditional PASS">Status: PASS DENGAN CATATAN (Conditional PASS)</option>
-                        <option value="FULL PASS">Status: PASS SEPENUHNYA (Full Pass)</option>
-                        <option value="REJECTED / RETRIAL">Status: GAGAL / RE-TRIAL</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- 5. Keterangan & Upload Evidence Foto -->
-            <div class="space-y-4 pt-4 border-t border-slate-100">
-                <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                    <i class="fa-solid fa-camera text-indigo-600"></i>
-                    <span>5. Keterangan Tambahan & Dokumentasi</span>
-                </h2>
-
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Catatan Tambahan & Rekomendasi (Remarks)</label>
-                    <textarea id="reportRemarks" rows="2" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" oninput="updatePreview()">Mesin drilling siap dioperasikan untuk produksi massal setelah penyesuaian frekuensi slider diterapkan.</textarea>
-                </div>
-
-                <!-- Image Uploader -->
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Upload Dokumentasi / Foto Evidence (Max 4 foto)</label>
-                    <div class="flex items-center space-x-2">
-                        <label class="flex-1 flex flex-col items-center px-4 py-3 bg-white text-indigo-600 rounded-lg border-2 border-dashed border-indigo-200 cursor-pointer hover:bg-indigo-50/50 transition">
-                            <i class="fa-solid fa-cloud-arrow-up text-lg mb-1"></i>
-                            <span class="text-xs font-medium">Pilih File Foto Evidence</span>
-                            <input type="file" id="imageInput" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
-                        </label>
-                    </div>
-                    <div id="imagePreviewContainer" class="grid grid-cols-2 gap-2 mt-3 empty:hidden"></div>
-                </div>
-            </div>
-
-            <!-- 6. Pengaturan Tanda Tangan (CRUD) -->
-            <div class="space-y-4 pt-4 border-t border-slate-100">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                        <i class="fa-solid fa-signature text-indigo-600"></i>
-                        <span>6. Tanda Tangan & Pengesahan Dokumen</span>
-                    </h2>
-                    <button onclick="addSignatureRow()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition flex items-center space-x-1">
-                        <i class="fa-solid fa-plus text-[10px]"></i>
-                        <span>Tambah Tanda Tangan</span>
-                    </button>
-                </div>
-                <p class="text-xs text-slate-500">Sesuaikan nama, jabatan, dan keterangan pihak yang bertanda tangan di bawah laporan.</p>
-                
-                <div id="signatureContainer" class="space-y-3">
-                    <!-- Dinamis tanda tangan -->
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Footer Sidebar dengan Tombol Aksi -->
-        <div class="p-4 border-t border-slate-200 bg-white flex items-center justify-between gap-3">
-            <button onclick="triggerPrint()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center space-x-2 border border-slate-200">
-                <i class="fa-solid fa-print"></i>
-                <span>Cetak / Print</span>
-            </button>
-            <button onclick="exportToPDF()" id="pdfBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center space-x-2 shadow-lg shadow-indigo-600/30">
-                <i class="fa-solid fa-file-pdf"></i>
-                <span id="pdfBtnText">Simpan PDF</span>
-            </button>
-        </div>
-    </aside>
-
-    <!-- PANEL KANAN: LIVE PREVIEW LAPORAN PDF -->
-    <main class="flex-1 bg-slate-100 flex flex-col h-full overflow-y-auto">
-        <!-- Top Toolbar for Preview -->
-        <div class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between no-print">
-            <div class="flex items-center space-x-2 text-sm text-slate-500">
-                <i class="fa-regular fa-eye text-indigo-600"></i>
-                <span>Live Preview Dokumen Laporan Resmi</span>
             </div>
             <div class="flex items-center space-x-2">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                    <span class="w-1.5 h-1.5 mr-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-                    Real-time Sync Active
-                </span>
+                <button onclick="openSettingsModal()" class="flex items-center space-x-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition border border-slate-700">
+                    <i data-lucide="settings" class="w-4 h-4 text-blue-400"></i>
+                    <span class="hidden sm:inline">Koneksi Spreadsheet</span>
+                </button>
+                <button onclick="openScriptModal()" class="flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition shadow-sm">
+                    <i data-lucide="code" class="w-4 h-4"></i>
+                    <span>Kode.gs</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+        <!-- Operator Alert Banner -->
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm flex items-start space-x-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5"></i>
+            <div class="text-xs sm:text-sm text-amber-900">
+                <span class="font-bold">CATATAN OPERATOR:</span> Pastikan tipe insert (<span class="font-semibold">SPMX / WCMX</span>) sesuai dengan holder U-Drill yang digunakan. Cek aliran coolant dan kencangkan baut insert sebelum memulai proses trial drilling.
             </div>
         </div>
 
-        <!-- Wrapper A4 Preview Paper -->
-        <div class="flex-1 p-6 md:p-10 flex justify-center items-start">
-            <div id="reportPreview" class="bg-white w-full max-w-[210mm] min-h-[297mm] p-10 shadow-2xl rounded-xl border border-slate-200 flex flex-col justify-between text-slate-800 text-[12px] leading-relaxed relative print-shadow">
-                
-                <!-- KONTEN UTAMA LAPORAN -->
-                <div>
-                    <!-- Kop Surat Perusahaan / Header Dokumen -->
-                    <div class="border-b-2 border-slate-800 pb-4 mb-5 flex justify-between items-start">
-                        <div>
-                            <div class="flex items-center space-x-2">
-                                <div class="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center text-white font-bold">PT</div>
-                                <span class="font-bold text-base tracking-wider uppercase text-slate-900">Applied Technology</span>
+        <!-- Tabs Navigation -->
+        <div class="flex space-x-2 border-b border-slate-200 pb-px overflow-x-auto">
+            <button onclick="switchTab('form')" id="tab-form" class="tab-btn active flex items-center space-x-2 px-4 py-2.5 text-sm font-semibold rounded-t-lg border-b-2 border-blue-600 text-blue-600 bg-white">
+                <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
+                <span>Form Input Trial</span>
+            </button>
+            <button onclick="switchTab('reference')" id="tab-reference" class="tab-btn flex items-center space-x-2 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50">
+                <i data-lucide="table" class="w-4 h-4"></i>
+                <span>Tabel Referensi SPMX & WCMX</span>
+            </button>
+            <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex items-center space-x-2 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50">
+                <i data-lucide="history" class="w-4 h-4"></i>
+                <span>Riwayat Trial (<span id="history-count">0</span>)</span>
+            </button>
+        </div>
+
+        <!-- TAB 1: FORM INPUT TRIAL -->
+        <div id="view-form" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Column: Input Form -->
+            <div class="lg:col-span-8 space-y-6">
+                <form id="trialForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                    
+                    <!-- Section 1: Identitas & Spesifikasi Material -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <div class="flex items-center space-x-2 mb-4 pb-3 border-b border-slate-100">
+                            <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                            <h2 class="font-bold text-slate-800 text-base sm:text-lg">Identitas Trial & Spesifikasi Material</h2>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tanggal Trial *</label>
+                                <input type="date" id="tanggal" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                             </div>
-                            <p class="text-[11px] text-slate-500 mt-1">Divisi Teknik, Riset & Pengembangan Manufaktur</p>
-                        </div>
-                        <div class="text-right">
-                            <h2 class="text-xl font-bold tracking-tight text-slate-900 uppercase">BERITA ACARA TRIAL MESIN</h2>
-                            <p class="text-xs font-medium text-indigo-600 mt-0.5" id="prevDocNo">No: TR-ENG/2026/X-042</p>
-                            <p class="text-[11px] text-slate-500 mt-1">Tanggal: <span id="prevTrialDate">2026-10-15</span></p>
-                        </div>
-                    </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Operator / PIC *</label>
+                                <input type="text" id="operator" placeholder="Nama Operator" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Shift / Mesin</label>
+                                <input type="text" id="mesin" value="Mesin Drilling P2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                            </div>
 
-                    <!-- 1. Informasi Umum & Proyek -->
-                    <div class="mb-5">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-3 py-1.5 rounded mb-2.5 flex items-center justify-between">
-                            <span>1. Informasi Umum & Proyek</span>
-                            <span id="prevDepartment" class="text-[11px] text-slate-600 font-medium">Mechanical & Automation R&D</span>
-                        </h3>
-                        <table class="w-full text-left border-collapse">
-                            <tbody>
-                                <tr class="border-b border-slate-100">
-                                    <td class="py-1.5 pr-4 font-semibold text-slate-600 w-1/4">Nama Mesin / Proyek</td>
-                                    <td class="py-1.5 font-bold text-slate-900" id="prevProjectTitle">Automatic High-Speed Drilling Machine Unit A</td>
-                                </tr>
-                                <tr class="border-b border-slate-100">
-                                    <td class="py-1.5 pr-4 font-semibold text-slate-600">Lead Engineer</td>
-                                    <td class="py-1.5 text-slate-800" id="prevEngineerName">Ahmad Fauzi, S.T.</td>
-                                </tr>
-                                <tr>
-                                    <td class="py-1.5 pr-4 font-semibold text-slate-600 align-top pt-1.5">Deskripsi Teknis</td>
-                                    <td class="py-1.5 text-slate-800 pt-1.5" id="prevMachineDescription">Evaluasi komprehensif performa elektromekanis mesin drilling otomatis untuk menguji kestabilan feeding, waktu pemakanan, serta tingkat akurasi kedalaman lubang pada berbagai variasi frekuensi.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- 2. Data Hasil Pengukuran & Parameter Trial -->
-                    <div class="mb-5">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-3 py-1.5 rounded mb-2.5">
-                            2. Data Hasil Pengukuran & Parameter Trial
-                        </h3>
-                        <div class="border border-slate-200 rounded-lg overflow-hidden">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 text-xs">
-                                        <th class="p-2 font-bold w-10 text-center">No</th>
-                                        <th class="p-2 font-bold w-1/3">Parameter / Kondisi Pengujian</th>
-                                        <th class="p-2 font-bold">Hasil Pengukuran / Catatan Waktu</th>
-                                        <th class="p-2 font-bold w-1/4">Evaluasi / Keterangan</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="prevTrialDataTableBody" class="divide-y divide-slate-100 text-slate-800">
-                                    <!-- Rendered dynamically -->
-                                </tbody>
-                            </table>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Grade / Jenis Material *</label>
+                                <select id="jenisMaterial" onchange="calculateRecommendation()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white">
+                                    <option value="SS400 / Mild Steel">SS400 / Mild Steel (Standar)</option>
+                                    <option value="SM490 / High Tensile">SM490 / High Tensile</option>
+                                    <option value="S45C / Carbon Steel">S45C / Carbon Steel</option>
+                                    <option value="SUS304 / Stainless">SUS304 / Stainless Steel</option>
+                                    <option value="Lainnya">Material Lainnya</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tebal Material (mm) *</label>
+                                <div class="relative">
+                                    <input type="number" step="0.1" min="1" id="tebalMaterial" placeholder="Contoh: 12" required oninput="calculateRecommendation()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-12 font-semibold text-slate-800">
+                                    <span class="absolute right-3.5 top-2.5 text-xs font-bold text-slate-400">mm</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Target Jumlah Lubang</label>
+                                <div class="relative">
+                                    <input type="number" min="1" id="jumlahLubang" value="10" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none pr-14">
+                                    <span class="absolute right-3.5 top-2.5 text-xs font-bold text-slate-400">holes</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- 3. Action Trial yang Dilakukan -->
-                    <div class="mb-5">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-3 py-1.5 rounded mb-2.5">
-                            3. Rangkaian Action Trial yang Dilakukan
-                        </h3>
-                        <div class="border border-slate-200 rounded-lg overflow-hidden">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 text-xs">
-                                        <th class="p-2 font-bold w-10 text-center">No</th>
-                                        <th class="p-2 font-bold w-1/3">Action Trial (Aktivitas Pengujian)</th>
-                                        <th class="p-2 font-bold">Parameter / Target Pengujian</th>
-                                        <th class="p-2 font-bold w-1/4">Hasil Pengujian</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="prevActionTrialTableBody" class="divide-y divide-slate-100 text-slate-800">
-                                    <!-- Rendered dynamically -->
-                                </tbody>
-                            </table>
+                    <!-- Section 2: Pemilihan Tool & Insert -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <div class="flex items-center space-x-2 mb-4 pb-3 border-b border-slate-100">
+                            <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                            <h2 class="font-bold text-slate-800 text-base sm:text-lg">Pemilihan Tool U-Drill & Tipe Insert</h2>
+                        </div>
+
+                        <!-- Insert Type Visual Selector -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                            <!-- SPMX Card -->
+                            <label class="cursor-pointer relative">
+                                <input type="radio" name="tipeInsert" value="SPMX" checked onchange="handleInsertChange()" class="peer sr-only">
+                                <div class="p-4 rounded-xl border-2 border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50/50 transition flex items-center space-x-4">
+                                    <!-- Custom SVG SPMX -->
+                                    <div class="w-14 h-14 rounded-lg bg-amber-100 border border-amber-300 flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-9 h-9 text-amber-600" viewBox="0 0 40 40" fill="none">
+                                            <rect x="7" y="7" width="26" height="26" rx="3" fill="#F59E0B" stroke="#B45309" stroke-width="2.5"/>
+                                            <circle cx="20" cy="20" r="5.5" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-bold text-slate-900">TIPE SPMX</span>
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Square</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">Bentuk Kotak | 4 Sisi Potong</p>
+                                        <p class="text-[11px] text-blue-600 font-medium mt-1">Tersedia: Ø 13 mm - 19 mm</p>
+                                    </div>
+                                </div>
+                            </label>
+
+                            <!-- WCMX Card -->
+                            <label class="cursor-pointer relative">
+                                <input type="radio" name="tipeInsert" value="WCMX" onchange="handleInsertChange()" class="peer sr-only">
+                                <div class="p-4 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-600 peer-checked:bg-indigo-50/50 transition flex items-center space-x-4">
+                                    <!-- Custom SVG WCMX -->
+                                    <div class="w-14 h-14 rounded-lg bg-amber-100 border border-amber-300 flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-9 h-9 text-amber-600" viewBox="0 0 40 40" fill="none">
+                                            <path d="M20 5L34 29.5L20 35L6 29.5L20 5Z" fill="#F59E0B" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>
+                                            <circle cx="20" cy="22" r="5.5" fill="#FEF3C7" stroke="#B45309" stroke-width="2"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="font-bold text-slate-900">TIPE WCMX</span>
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Trigon</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-0.5">Bentuk Segitiga | 3 Sisi Potong</p>
+                                        <p class="text-[11px] text-indigo-600 font-medium mt-1">Tersedia: Ø 13 mm - 17 mm</p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Diameter U-Drill *</label>
+                                <select id="diameterDrill" onchange="calculateRecommendation()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <!-- Populated dynamically via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kode Insert / Merk</label>
+                                <input type="text" id="kodeInsert" placeholder="Misal: SPMX060204" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kondisi Insert</label>
+                                <select id="kondisiInsert" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <option value="Baru (Corner 1)">Baru (Corner 1)</option>
+                                    <option value="Rotasi Corner 2">Rotasi Corner 2</option>
+                                    <option value="Rotasi Corner 3">Rotasi Corner 3</option>
+                                    <option value="Rotasi Corner 4">Rotasi Corner 4 (Khusus SPMX)</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- 4. Analisis PICA (Sesuai Referensi Gambar) -->
-                    <div class="mb-5">
-                        <div class="flex items-center justify-between mb-2.5 bg-slate-100 px-3 py-1.5 rounded">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-                                4. Analisis PICA (Problem Identification & Corrective Action)
-                            </h3>
-                            <span id="prevStatusBadge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">PASS DENGAN CATATAN</span>
+                    <!-- Section 3: Parameter Aktual Trial (Editable / Override) -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                            <div class="flex items-center space-x-2">
+                                <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                                <h2 class="font-bold text-slate-800 text-base sm:text-lg">Parameter Aktual Trial (Dapat Disesuaikan)</h2>
+                            </div>
+                            <button type="button" onclick="applyRecommendedToForm()" class="text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>Reset ke Standar Tabel</span>
+                            </button>
                         </div>
 
-                        <div class="border border-slate-200 rounded-lg overflow-hidden">
-                            <table class="w-full text-left border-collapse text-[11px]">
-                                <thead>
-                                    <tr class="bg-sky-700 text-white font-bold text-center">
-                                        <th class="p-2 border-r border-sky-600 w-10">No</th>
-                                        <th class="p-2 border-r border-sky-600">Problem Identification</th>
-                                        <th class="p-2 border-r border-sky-600">Corrective Action</th>
-                                        <th class="p-2 border-r border-sky-600 w-20">Due Date</th>
-                                        <th class="p-2 border-r border-sky-600 w-16">PIC</th>
-                                        <th class="p-2 border-r border-sky-600">Root Caused</th>
-                                        <th class="p-2 w-20">Note</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="prevPicaTableBody" class="divide-y divide-slate-200 text-slate-800">
-                                    <!-- Rendered dynamically -->
-                                </tbody>
-                            </table>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase">Frek. Spindle (Hz) *</label>
+                                <input type="number" step="0.1" id="aktualFrekSpindle" required oninput="syncFromSpindleHz()" class="mt-1 w-full bg-white rounded-lg border border-slate-300 px-3 py-2 text-base font-bold text-blue-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                                <span class="text-[10px] text-slate-400">Motor Spindle 7.5 kW</span>
+                            </div>
+
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase">Frek. Slider (Hz) *</label>
+                                <input type="number" step="0.01" id="aktualFrekSlider" required oninput="syncFromSliderHz()" class="mt-1 w-full bg-white rounded-lg border border-slate-300 px-3 py-2 text-base font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <span class="text-[10px] text-slate-400">Motor Slider 2.2 kW</span>
+                            </div>
+
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase">RPM Spindle (n)</label>
+                                <input type="number" id="aktualRpmSpindle" class="mt-1 w-full bg-white rounded-lg border border-slate-300 px-3 py-2 text-base font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                                <span class="text-[10px] text-slate-400">Putaran/menit</span>
+                            </div>
+
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase">Kec. Potong Vc (m/min)</label>
+                                <input type="number" step="0.1" id="aktualVc" class="mt-1 w-full bg-white rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none">
+                            </div>
+
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase">Kec. Makan Vf (mm/min)</label>
+                                <input type="number" step="0.1" id="aktualVf" class="mt-1 w-full bg-white rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none">
+                            </div>
+
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase">RPM Motor Slider</label>
+                                <input type="number" step="0.1" id="aktualRpmSlider" class="mt-1 w-full bg-white rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none">
+                            </div>
                         </div>
                     </div>
 
-                    <!-- 5. Keterangan & Evidence Foto -->
-                    <div class="mb-5 page-break-inside-avoid">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-100 px-3 py-1.5 rounded mb-2.5">
-                            5. Keterangan Tambahan & Dokumentasi Foto Evidence
-                        </h3>
-                        <p class="text-slate-700 mb-3 bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px]" id="prevRemarks">
-                            Mesin drilling siap dioperasikan untuk produksi massal setelah penyesuaian frekuensi slider diterapkan.
-                        </p>
-
-                        <!-- Tempat Foto Evidence dengan aspect-ratio dan containment terjaga -->
-                        <div id="prevImageContainer" class="grid grid-cols-2 gap-3 empty:hidden">
-                            <!-- Dynamically loaded images -->
+                    <!-- Section 4: Pengamatan Hasil Trial & Parameter Tambahan -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                        <div class="flex items-center space-x-2 mb-4 pb-3 border-b border-slate-100">
+                            <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">4</span>
+                            <h2 class="font-bold text-slate-800 text-base sm:text-lg">Beban Motor (Arus & Torsi) & Hasil Pengamatan</h2>
                         </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Arus Spindle (A)</label>
+                                <div class="relative">
+                                    <input type="number" step="0.1" id="ampereSpindle" placeholder="Cth: 11.2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none pr-8">
+                                    <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">A</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Torsi Spindle (%)</label>
+                                <div class="relative">
+                                    <input type="number" step="0.1" id="torsiSpindle" placeholder="Cth: 45.0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none pr-8">
+                                    <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Arus Slider (A)</label>
+                                <div class="relative">
+                                    <input type="number" step="0.1" id="ampereSlider" placeholder="Cth: 3.4" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none pr-8">
+                                    <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">A</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Torsi Slider (%)</label>
+                                <div class="relative">
+                                    <input type="number" step="0.1" id="torsiSlider" placeholder="Cth: 38.5" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none pr-8">
+                                    <span class="absolute right-3 top-2.5 text-xs font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Status Coolant</label>
+                                <select id="statusCoolant" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <option value="Through Coolant (Lancar)">Through Coolant (Lancar)</option>
+                                    <option value="External Coolant">External Coolant</option>
+                                    <option value="Tekanan Kurang">Tekanan Kurang</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Bentuk Chip / Gram</label>
+                                <select id="bentukChip" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <option value="Patah Pendek (Ideal)">Patah Pendek / C-Shape (Ideal)</option>
+                                    <option value="Panjang / Melilit">Panjang / Melilit (Perlu naikkan feed)</option>
+                                    <option value="Hancur / Serbuk">Hancur / Serbuk (Feed terlalu tinggi)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kualitas Lubang & Burr</label>
+                                <select id="kualitasLubang" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <option value="Halus & Minim Burr">Halus & Minim Burr (OK)</option>
+                                    <option value="Burr Tebal di Exit">Burr Tebal di Sisi Keluar</option>
+                                    <option value="Kasar / Bergetar">Dinding Kasar / Bergetar (Chatter)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Status Keputusan Trial *</label>
+                                <select id="statusTrial" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <option value="OK / APPROVED" class="text-emerald-600">✅ OK / APPROVED</option>
+                                    <option value="ADJUST PARAMETER" class="text-amber-600">⚠️ PERLU ADJUSTMENT</option>
+                                    <option value="NG / REJECT" class="text-rose-600">❌ NG / INSERT RUSAK</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Catatan Tambahan / Parameter Lainnya</label>
+                            <textarea id="catatan" rows="2" placeholder="Tuliskan suara mesin, keausan insert, atau parameter tambahan lainnya..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                        </div>
+
+                        <!-- Upload Foto Hasil Material -->
+                        <div class="mt-4 pt-4 border-t border-slate-100">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Foto Hasil Material / Lubang (Opsional)</label>
+                            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                <label class="cursor-pointer flex items-center space-x-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 border-dashed px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition">
+                                    <i data-lucide="camera" class="w-4 h-4 text-blue-600"></i>
+                                    <span>Ambil / Pilih Foto Hasil</span>
+                                    <input type="file" id="fotoMaterial" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden">
+                                </label>
+                                <span id="fotoFileName" class="text-xs text-slate-500">Belum ada foto dipilih (Otomatis dikompres sebelum upload)</span>
+                            </div>
+
+                            <!-- Preview Foto -->
+                            <div id="fotoPreviewContainer" class="hidden mt-3 relative inline-block">
+                                <img id="fotoPreview" src="" alt="Preview Hasil Material" class="h-32 w-auto rounded-xl border border-slate-300 shadow-sm object-cover">
+                                <button type="button" onclick="removePhoto()" class="absolute -top-2 -right-2 bg-rose-600 hover:bg-rose-700 text-white rounded-full p-1 shadow-md transition" title="Hapus Foto">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="flex flex-col sm:flex-row items-center justify-end gap-3">
+                        <button type="submit" id="btnSubmit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-blue-600/20 transition flex items-center justify-center space-x-2">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                            <span>Simpan Data Trial ke Spreadsheet</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Column: Live Recommendation Card -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="bg-slate-900 text-white rounded-2xl shadow-xl border border-slate-800 p-6 sticky top-20">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-400">Standar Referensi</span>
+                            <h3 class="text-lg font-bold mt-0.5" id="rec-title">SPMX - Ø 13 mm</h3>
+                        </div>
+                        <span class="bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold px-3 py-1 rounded-full" id="rec-badge">
+                            4 Sisi Potong
+                        </span>
+                    </div>
+
+                    <!-- Highlight Frequencies -->
+                    <div class="grid grid-cols-2 gap-3 mb-5">
+                        <div class="bg-slate-800/80 border border-slate-700 p-3.5 rounded-xl">
+                            <span class="text-[11px] text-slate-400 block">Frek. Spindle (Hz)</span>
+                            <span class="text-2xl font-extrabold text-blue-400 mt-0.5 block" id="rec-frek-spindle">60.0 Hz</span>
+                            <span class="text-[11px] text-slate-400 mt-1 block" id="rec-rpm-spindle">1,800 RPM</span>
+                        </div>
+                        <div class="bg-slate-800/80 border border-slate-700 p-3.5 rounded-xl">
+                            <span class="text-[11px] text-slate-400 block">Frek. Slider (Hz)</span>
+                            <span class="text-2xl font-extrabold text-emerald-400 mt-0.5 block" id="rec-frek-slider">6.83 Hz</span>
+                            <span class="text-[11px] text-slate-400 mt-1 block" id="rec-rpm-slider">204.8 RPM</span>
+                        </div>
+                    </div>
+
+                    <!-- Detail Specs -->
+                    <div class="space-y-2.5 text-sm border-t border-slate-800 pt-4">
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Kecepatan Potong (Vc):</span>
+                            <span class="font-semibold text-white" id="rec-vc">73.5 m/min</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Kecepatan Makan (Vf):</span>
+                            <span class="font-semibold text-white" id="rec-vf">117.0 mm/min</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Estimasi Waktu Tembus:</span>
+                            <span class="font-semibold text-amber-400" id="rec-est-time">- detik</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-400">Rasio L/D (Tebal / Ø):</span>
+                            <span class="font-semibold" id="rec-ld-ratio">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Material & Thickness Advice -->
+                    <div id="rec-advice-box" class="mt-5 p-3.5 rounded-xl bg-blue-950/60 border border-blue-800/60 text-xs text-blue-200 leading-relaxed">
+                        Masukkan tebal material untuk melihat estimasi waktu tembus dan rekomendasi adjustment berdasarkan rasio L/D.
                     </div>
                 </div>
+            </div>
 
-                <!-- Tanda Tangan / Signatures -->
-                <div class="pt-6 border-t border-slate-200 mt-auto page-break-inside-avoid">
-                    <div id="prevSignatureGrid" class="grid grid-cols-3 gap-6 text-center">
-                        <!-- Rendered dynamically -->
+        </div>
+
+        <!-- TAB 2: TABEL REFERENSI SPMX & WCMX -->
+        <div id="view-reference" class="hidden space-y-8">
+            <!-- Tabel 1: SPMX -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg">TABEL 1: TIPE INSERT - SPMX (Square / Kotak)</h3>
+                        <p class="text-xs text-slate-400">Parameter Spindle 7.5 kW & Slider 2.2 kW | 4 Sisi Potong</p>
                     </div>
-                    <div class="text-center text-[9px] text-slate-400 mt-6">
-                        Dokumen ini dicetak secara otomatis melalui Sistem Trial Departemen Applied Technology pada <span id="printTimestamp"></span>.
-                    </div>
+                    <span class="text-xs bg-blue-600 px-3 py-1 rounded-full font-semibold">Ø 13 mm – 19 mm</span>
                 </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 text-slate-700 text-xs uppercase font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3.5">Diameter U-Drill</th>
+                                <th class="px-4 py-3.5">RPM Spindle (n)</th>
+                                <th class="px-4 py-3.5">Kec. Potong Vc (m/min)</th>
+                                <th class="px-4 py-3.5">Kec. Makan Vf (mm/min)</th>
+                                <th class="px-4 py-3.5">RPM Motor Slider</th>
+                                <th class="px-4 py-3.5 text-blue-700">Frek. Spindle (Hz)</th>
+                                <th class="px-4 py-3.5 text-emerald-700">Frek. Slider (Hz)</th>
+                                <th class="px-4 py-3.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-spmx-body" class="divide-y divide-slate-200">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
+            <!-- Tabel 2: WCMX -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg">TABEL 2: TIPE INSERT - WCMX (Trigon / Segitiga)</h3>
+                        <p class="text-xs text-slate-400">Parameter Spindle 7.5 kW & Slider 2.2 kW | 3 Sisi Potong</p>
+                    </div>
+                    <span class="text-xs bg-indigo-600 px-3 py-1 rounded-full font-semibold">Ø 13 mm – 17 mm</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 text-slate-700 text-xs uppercase font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3.5">Diameter U-Drill</th>
+                                <th class="px-4 py-3.5">RPM Spindle (n)</th>
+                                <th class="px-4 py-3.5">Kec. Potong Vc (m/min)</th>
+                                <th class="px-4 py-3.5">Kec. Makan Vf (mm/min)</th>
+                                <th class="px-4 py-3.5">RPM Motor Slider</th>
+                                <th class="px-4 py-3.5 text-blue-700">Frek. Spindle (Hz)</th>
+                                <th class="px-4 py-3.5 text-emerald-700">Frek. Slider (Hz)</th>
+                                <th class="px-4 py-3.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-wcmx-body" class="divide-y divide-slate-200">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
+
+        <!-- TAB 3: RIWAYAT TRIAL -->
+        <div id="view-history" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-lg">Log Data Trial Drilling</h3>
+                    <p class="text-xs text-slate-500">Data tersimpan secara lokal di browser dan terkirim otomatis ke Google Spreadsheet jika URL Web App dikonfigurasi.</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="fetchFromSpreadsheet()" id="btnSync" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Sync Spreadsheet</span>
+                    </button>
+                    <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Export CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs sm:text-sm text-left">
+                        <thead class="bg-slate-100 text-slate-700 text-xs uppercase font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3">Tanggal / Operator</th>
+                                <th class="px-4 py-3">Material & Tebal</th>
+                                <th class="px-4 py-3">Tool & Insert</th>
+                                <th class="px-4 py-3">Spindle / Slider (Hz)</th>
+                                <th class="px-4 py-3">Vf / Vc</th>
+                                <th class="px-4 py-3">Hasil & Chip</th>
+                                <th class="px-4 py-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-slate-200">
+                            <tr>
+                                <td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada data trial yang dicatat.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
     </main>
 
-    <!-- JavaScript Application Logic -->
-    <script>
-        // Set default date to today
-        document.getElementById('trialDate').valueAsDate = new Date();
-        document.getElementById('printTimestamp').innerText = new Date().toLocaleString('id-ID');
+    <!-- MODAL 1: KONFIGURASI URL GOOGLE APPS SCRIPT -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="font-bold text-lg text-slate-800 flex items-center space-x-2">
+                    <i data-lucide="link" class="w-5 h-5 text-blue-600"></i>
+                    <span>Koneksi Google Spreadsheet</span>
+                </h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="mt-4 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Masukkan <strong>URL Web App</strong> dari hasil deploy Google Apps Script (<code class="bg-slate-100 px-1 py-0.5 rounded">Kode.gs</code>) agar setiap input trial langsung masuk ke Google Spreadsheet Anda.
+                </p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Web App URL (exec)</label>
+                    <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="bg-blue-50 p-3 rounded-xl text-xs text-blue-800">
+                    <strong>Catatan:</strong> Jika Anda membuka halaman ini langsung dari URL Web App Google Apps Script (<code class="font-mono">HtmlService</code>), koneksi otomatis aktif tanpa perlu mengisi URL di atas.
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-2">
+                <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Batal</button>
+                <button onclick="saveGasUrl()" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white">Simpan Koneksi</button>
+            </div>
+        </div>
+    </div>
 
-        let uploadedImages = [];
-
-        // Data Hasil Pengukuran Trial (CRUD)
-        let trialDataRecords = [
-            { parameter: "Drilling Feeding 10 Hz", measurement: "Waktu pemakanan 4.2 detik per lubang kedalaman 25mm", evaluation: "Normal, putaran spindle stabil tanpa getaran berlebih." },
-            { parameter: "Drilling Feeding 12.5 Hz (High Speed)", measurement: "Waktu pemakanan 3.1 detik per lubang", evaluation: "Terdapat sedikit avalan / burr pada sisi material." }
-        ];
-
-        // Action Trial yang Dilakukan (CRUD)
-        let actionTrials = [
-            {
-                action: "Kalibrasi sensor ketegangan rol penarik utama (tension control unit)",
-                target: "Tegangan stabil di angka 45-50 N",
-                result: "Berhasil tercapai tegangan 48 N tanpa fluktuasi signifikan."
-            },
-            {
-                action: "Stress test pemanasan elemen seal cutter pada temperatur konstan",
-                target: "Suhu operasional 180°C konstan selama 30 menit",
-                result: "Suhu stabil pada 180.5°C dengan deviasi termal ±0.2°C."
-            },
-            {
-                action: "Uji coba pemakanan mesin drilling dengan variasi frekuensi slider",
-                target: "Feeding 10 Hz hingga 10.5 Hz",
-                result: "Avalan berkurang drastis setelah kenaikan frekuensi."
-            }
-        ];
-
-        // Analisis PICA Sesuai Referensi Gambar (CRUD)
-        let picaRecords = [
-            {
-                problem: "Masih terdapat avalan pada hasil pemotongan/drilling",
-                action: "Menaikan freq slider 10.5 Hz",
-                dueDate: "2026-10-20",
-                pic: "Uno",
-                rootCaused: "Dromos, insert tumpul, Hz kurang",
-                note: "Perlu penggantian insert berkala"
-            }
-        ];
-
-        // Tanda Tangan (CRUD)
-        let signatureRecords = [
-            { role: "Disusun Oleh,", name: "Ahmad Fauzi, S.T.", title: "Project Engineer" },
-            { role: "Disetujui Oleh,", name: "Ir. Budi Santoso", title: "Head of Engineering" },
-            { role: "Mengetahui,", name: "Drs. H. Suherman", title: "Plant Manager" }
-        ];
-
-        // --- RENDER FUNCTIONS FOR FORMS ---
-        function renderAllForms() {
-            renderTrialDataForm();
-            renderActionTrialsForm();
-            renderPicaForm();
-            renderSignatureForm();
-            updatePreview();
-        }
-
-        // 1. Trial Data CRUD Form
-        function renderTrialDataForm() {
-            const container = document.getElementById('trialDataContainer');
-            container.innerHTML = '';
-
-            trialDataRecords.forEach((item, index) => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-50 p-3 rounded-xl border border-slate-200 relative group space-y-2';
-                card.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">Data #${index + 1}</span>
-                        ${trialDataRecords.length > 1 ? `<button onclick="removeTrialDataRow(${index})" class="text-slate-400 hover:text-rose-600 transition text-xs"><i class="fa-solid fa-trash-can"></i> Hapus</button>` : ''}
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Parameter / Kondisi Pengujian</label>
-                        <input type="text" value="${item.parameter}" oninput="updateTrialDataField(${index}, 'parameter', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Misal: Feeding 10 Hz">
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Hasil Pengukuran / Waktu</label>
-                            <input type="text" value="${item.measurement}" oninput="updateTrialDataField(${index}, 'measurement', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Waktu 4.2 detik...">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Evaluasi / Keterangan</label>
-                            <input type="text" value="${item.evaluation}" oninput="updateTrialDataField(${index}, 'evaluation', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Keterangan hasil...">
-                        </div>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function addTrialDataRow() {
-            trialDataRecords.push({ parameter: "", measurement: "", evaluation: "" });
-            renderAllForms();
-        }
-
-        function removeTrialDataRow(index) {
-            trialDataRecords.splice(index, 1);
-            renderAllForms();
-        }
-
-        function updateTrialDataField(index, field, value) {
-            trialDataRecords[index][field] = value;
-            updatePreview();
-        }
-
-        // 2. Action Trial CRUD Form
-        function renderActionTrialsForm() {
-            const container = document.getElementById('actionTrialContainer');
-            container.innerHTML = '';
-
-            actionTrials.forEach((item, index) => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-50 p-3 rounded-xl border border-slate-200 relative group space-y-2';
-                card.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">Action #${index + 1}</span>
-                        ${actionTrials.length > 1 ? `<button onclick="removeActionTrialItem(${index})" class="text-slate-400 hover:text-rose-600 transition text-xs"><i class="fa-solid fa-trash-can"></i> Hapus</button>` : ''}
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Action Trial yang Dilakukan</label>
-                        <input type="text" value="${item.action}" oninput="updateActionTrialField(${index}, 'action', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Deskripsi aktivitas...">
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Parameter / Target</label>
-                            <input type="text" value="${item.target}" oninput="updateActionTrialField(${index}, 'target', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Target pengujian...">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Hasil Pengujian</label>
-                            <input type="text" value="${item.result}" oninput="updateActionTrialField(${index}, 'result', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Hasil aktual...">
-                        </div>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function addActionTrialItem() {
-            actionTrials.push({ action: "", target: "", result: "" });
-            renderAllForms();
-        }
-
-        function removeActionTrialItem(index) {
-            actionTrials.splice(index, 1);
-            renderAllForms();
-        }
-
-        function updateActionTrialField(index, field, value) {
-            actionTrials[index][field] = value;
-            updatePreview();
-        }
-
-        // 3. PICA Form (Sesuai Referensi Gambar)
-        function renderPicaForm() {
-            const container = document.getElementById('picaContainer');
-            container.innerHTML = '';
-
-            picaRecords.forEach((item, index) => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-50 p-3 rounded-xl border border-slate-200 relative group space-y-2';
-                card.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100">PICA Row #${index + 1}</span>
-                        ${picaRecords.length > 1 ? `<button onclick="removePicaRow(${index})" class="text-slate-400 hover:text-rose-600 transition text-xs"><i class="fa-solid fa-trash-can"></i> Hapus</button>` : ''}
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Problem Identification</label>
-                            <input type="text" value="${item.problem}" oninput="updatePicaField(${index}, 'problem', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Masalah...">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Corrective Action</label>
-                            <input type="text" value="${item.action}" oninput="updatePicaField(${index}, 'action', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Tindakan korektif...">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Due Date</label>
-                            <input type="date" value="${item.dueDate}" oninput="updatePicaField(${index}, 'dueDate', this.value)" class="w-full px-2 py-1 text-xs bg-white border border-slate-200 rounded-lg">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">PIC</label>
-                            <input type="text" value="${item.pic}" oninput="updatePicaField(${index}, 'pic', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg" placeholder="Nama PIC...">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Root Caused</label>
-                            <input type="text" value="${item.rootCaused}" oninput="updatePicaField(${index}, 'rootCaused', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg" placeholder="Akar masalah...">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Note</label>
-                            <input type="text" value="${item.note}" oninput="updatePicaField(${index}, 'note', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg" placeholder="Catatan...">
-                        </div>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function addPicaRow() {
-            picaRecords.push({ problem: "", action: "", dueDate: "", pic: "", rootCaused: "", note: "" });
-            renderAllForms();
-        }
-
-        function removePicaRow(index) {
-            picaRecords.splice(index, 1);
-            renderAllForms();
-        }
-
-        function updatePicaField(index, field, value) {
-            picaRecords[index][field] = value;
-            updatePreview();
-        }
-
-        // 6. Signature CRUD Form
-        function renderSignatureForm() {
-            const container = document.getElementById('signatureContainer');
-            container.innerHTML = '';
-
-            signatureRecords.forEach((item, index) => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-50 p-3 rounded-xl border border-slate-200 relative group space-y-2';
-                card.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">Tanda Tangan #${index + 1}</span>
-                        ${signatureRecords.length > 1 ? `<button onclick="removeSignatureRow(${index})" class="text-slate-400 hover:text-rose-600 transition text-xs"><i class="fa-solid fa-trash-can"></i> Hapus</button>` : ''}
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Label Peran</label>
-                            <input type="text" value="${item.role}" oninput="updateSignatureField(${index}, 'role', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg" placeholder="Disusun Oleh,">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Nama Lengkap</label>
-                            <input type="text" value="${item.name}" oninput="updateSignatureField(${index}, 'name', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg" placeholder="Nama...">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Jabatan</label>
-                            <input type="text" value="${item.title}" oninput="updateSignatureField(${index}, 'title', this.value)" class="w-full px-2.5 py-1 text-xs bg-white border border-slate-200 rounded-lg" placeholder="Jabatan...">
-                        </div>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function addSignatureRow() {
-            signatureRecords.push({ role: "Mengetahui,", name: "Nama Pejabat", title: "Jabatan" });
-            renderAllForms();
-        }
-
-        function removeSignatureRow(index) {
-            signatureRecords.splice(index, 1);
-            renderAllForms();
-        }
-
-        function updateSignatureField(index, field, value) {
-            signatureRecords[index][field] = value;
-            updatePreview();
-        }
-
-        // --- UPDATE PREVIEW SYNC ---
-        function updatePreview() {
-            const docNo = document.getElementById('docNo').value;
-            const trialDate = document.getElementById('trialDate').value;
-            const projectTitle = document.getElementById('projectTitle').value;
-            const engineerName = document.getElementById('engineerName').value;
-            const department = document.getElementById('department').value;
-            const machineDescription = document.getElementById('machineDescription').value;
-            const trialStatus = document.getElementById('trialStatus').value;
-            const reportRemarks = document.getElementById('reportRemarks').value;
-
-            document.getElementById('prevDocNo').innerText = 'No: ' + docNo;
-            document.getElementById('prevTrialDate').innerText = trialDate;
-            document.getElementById('prevProjectTitle').innerText = projectTitle;
-            document.getElementById('prevEngineerName').innerText = engineerName;
-            document.getElementById('prevDepartment').innerText = department;
-            document.getElementById('prevMachineDescription').innerText = machineDescription;
-            document.getElementById('prevRemarks').innerText = reportRemarks;
-
-            // Status Badge styling
-            const badge = document.getElementById('prevStatusBadge');
-            badge.innerText = trialStatus;
-            if(trialStatus === 'FULL PASS') {
-                badge.className = "px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";
-            } else if(trialStatus === 'Conditional PASS') {
-                badge.className = "px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300";
-            } else {
-                badge.className = "px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300";
-            }
-
-            // Render Trial Data Table in Preview
-            const trialDataBody = document.getElementById('prevTrialDataTableBody');
-            trialDataBody.innerHTML = '';
-            trialDataRecords.forEach((item, index) => {
-                const tr = document.createElement('tr');
-                tr.className = (index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50') + ' page-break-inside-avoid';
-                tr.innerHTML = `
-                    <td class="p-2 text-center font-semibold text-slate-500 border-b border-slate-100">${index + 1}</td>
-                    <td class="p-2 font-medium text-slate-900 border-b border-slate-100">${item.parameter || '-'}</td>
-                    <td class="p-2 text-slate-700 border-b border-slate-100">${item.measurement || '-'}</td>
-                    <td class="p-2 text-slate-800 font-medium border-b border-slate-100">${item.evaluation || '-'}</td>
-                `;
-                trialDataBody.appendChild(tr);
-            });
-
-            // Render Action Trial Table in Preview
-            const tableBody = document.getElementById('prevActionTrialTableBody');
-            tableBody.innerHTML = '';
-            actionTrials.forEach((item, index) => {
-                const tr = document.createElement('tr');
-                tr.className = (index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50') + ' page-break-inside-avoid';
-                tr.innerHTML = `
-                    <td class="p-2 text-center font-semibold text-slate-500 border-b border-slate-100">${index + 1}</td>
-                    <td class="p-2 font-medium text-slate-900 border-b border-slate-100">${item.action || '-'}</td>
-                    <td class="p-2 text-slate-700 border-b border-slate-100">${item.target || '-'}</td>
-                    <td class="p-2 text-slate-800 font-medium border-b border-slate-100">${item.result || '-'}</td>
-                `;
-                tableBody.appendChild(tr);
-            });
-
-            // Render PICA Table in Preview
-            const picaBody = document.getElementById('prevPicaTableBody');
-            picaBody.innerHTML = '';
-            picaRecords.forEach((item, index) => {
-                const tr = document.createElement('tr');
-                tr.className = (index % 2 === 0 ? 'bg-white' : 'bg-slate-50/50') + ' page-break-inside-avoid';
-                tr.innerHTML = `
-                    <td class="p-2 text-center font-semibold text-slate-500 border-b border-slate-200 border-r">${index + 1}</td>
-                    <td class="p-2 text-slate-900 border-b border-slate-200 border-r">${item.problem || '-'}</td>
-                    <td class="p-2 text-slate-900 border-b border-slate-200 border-r">${item.action || '-'}</td>
-                    <td class="p-2 text-center text-slate-700 border-b border-slate-200 border-r">${item.dueDate || '-'}</td>
-                    <td class="p-2 text-center font-medium text-slate-800 border-b border-slate-200 border-r">${item.pic || '-'}</td>
-                    <td class="p-2 text-slate-800 border-b border-slate-200 border-r">${item.rootCaused || '-'}</td>
-                    <td class="p-2 text-slate-700 border-b border-slate-200">${item.note || '-'}</td>
-                `;
-                picaBody.appendChild(tr);
-            });
-
-            // Render Signatures Grid
-            const sigGrid = document.getElementById('prevSignatureGrid');
-            sigGrid.className = `grid grid-cols-${Math.min(Math.max(signatureRecords.length, 1), 3)} gap-6 text-center`;
-            sigGrid.innerHTML = '';
-            signatureRecords.forEach(sig => {
-                const div = document.createElement('div');
-                div.innerHTML = `
-                    <p class="text-slate-500 text-[11px] mb-10">${sig.role || ''}</p>
-                    <p class="font-bold text-slate-900 border-b border-slate-300 pb-1 text-xs">${sig.name || '-'}</p>
-                    <p class="text-[10px] text-slate-500 mt-0.5">${sig.title || '-'}</p>
-                `;
-                sigGrid.appendChild(div);
-            });
-        }
-
-        // --- IMAGE UPLOAD & ASPECT RATIO HANDLING ---
-        function handleImageUpload(event) {
-            const files = event.target.files;
-            if(!files) return;
-
-            for(let i = 0; i < files.length; i++) {
-                const file = files[i];
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    uploadedImages.push(e.target.result);
-                    renderImages();
-                }
-                reader.readAsDataURL(file);
-            }
-        }
-
-        function removeImage(index) {
-            uploadedImages.splice(index, 1);
-            renderImages();
-        }
-
-        function renderImages() {
-            const uploadThumbContainer = document.getElementById('imagePreviewContainer');
-            const prevImageContainer = document.getElementById('prevImageContainer');
-
-            uploadThumbContainer.innerHTML = '';
-            prevImageContainer.innerHTML = '';
-
-            uploadedImages.forEach((imgSrc, idx) => {
-                const div = document.createElement('div');
-                div.className = 'relative group rounded-lg overflow-hidden border border-slate-200 bg-slate-100 h-20';
-                div.innerHTML = `
-                    <img src="${imgSrc}" class="w-full h-full object-cover">
-                    <button onclick="removeImage(${idx})" class="absolute top-1 right-1 bg-rose-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-rose-700 transition">
-                        <i class="fa-solid fa-xmark"></i>
+    <!-- MODAL 2: KODE.GS VIEWER -->
+    <div id="scriptModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                    <h3 class="font-bold text-lg text-slate-800">Panduan & Skrip Google Apps Script (Kode.gs)</h3>
+                    <p class="text-xs text-slate-500">Salin kode ini ke menu <strong>Ekstensi &gt; Apps Script</strong> di Google Spreadsheet Anda.</p>
+                </div>
+                <button onclick="closeScriptModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="my-4 overflow-y-auto flex-1 bg-slate-900 text-slate-100 p-4 rounded-xl font-mono text-xs leading-relaxed relative">
+                <pre id="gasCodePreview">// Klik tombol Salin Kode di bawah untuk menyalin seluruh Kode.gs</pre>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <span class="text-xs text-slate-500">Deploy sebagai: <strong>Web App</strong> &bull; Akses: <strong>Anyone (Siapa saja)</strong></span>
+                <div class="flex space-x-2">
+                    <button onclick="copyGasCode()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center space-x-1.5">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Salin Kode.gs</span>
                     </button>
-                `;
-                uploadThumbContainer.appendChild(div);
+                    <button onclick="closeScriptModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-                // Render in PDF preview with correct object-contain & container max-height to avoid stretching or blur
-                const prevDiv = document.createElement('div');
-                prevDiv.className = 'border border-slate-200 rounded-lg overflow-hidden bg-slate-50 flex flex-col items-center justify-center';
-                prevDiv.innerHTML = `
-                    <div class="w-full h-36 bg-slate-900 flex items-center justify-center overflow-hidden p-1">
-                        <img src="${imgSrc}" class="max-w-full max-h-full object-contain">
-                    </div>
-                    <div class="p-1 text-center text-[10px] text-slate-500 bg-white border-t border-slate-200 w-full">Foto Evidence #${idx + 1}</div>
-                `;
-                prevImageContainer.appendChild(prevDiv);
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 flex items-center space-x-3 text-sm font-medium">
+            <span id="toast-icon">✅</span>
+            <span id="toast-msg">Berhasil disimpan!</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. DATABASE PARAMETER MESIN DRILLING (SESUAI TABEL SPMX & WCMX)
+        // =========================================================================
+        const DRILLING_PARAMS = {
+            SPMX: [
+                { dia: 13, rpmSpindle: 1800, vc: 73.5, vf: 117.0, rpmSlider: 204.8, frekSpindle: 60.0, frekSlider: 6.83 },
+                { dia: 14, rpmSpindle: 1800, vc: 79.2, vf: 122.4, rpmSlider: 214.2, frekSpindle: 60.0, frekSlider: 7.14 },
+                { dia: 15, rpmSpindle: 1740, vc: 82.0, vf: 121.8, rpmSlider: 213.2, frekSpindle: 58.0, frekSlider: 7.11 },
+                { dia: 16, rpmSpindle: 1680, vc: 84.4, vf: 121.0, rpmSlider: 211.7, frekSpindle: 56.0, frekSlider: 7.06 },
+                { dia: 17, rpmSpindle: 1650, vc: 88.1, vf: 120.5, rpmSlider: 210.8, frekSpindle: 55.0, frekSlider: 7.03, highlight: true },
+                { dia: 18, rpmSpindle: 1560, vc: 88.2, vf: 117.0, rpmSlider: 204.8, frekSpindle: 52.0, frekSlider: 6.83 },
+                { dia: 19, rpmSpindle: 1500, vc: 89.5, vf: 112.5, rpmSlider: 196.9, frekSpindle: 50.0, frekSlider: 6.56 }
+            ],
+            WCMX: [
+                { dia: 13, rpmSpindle: 1800, vc: 73.5, vf: 117.0, rpmSlider: 204.8, frekSpindle: 60.0, frekSlider: 6.83 },
+                { dia: 14, rpmSpindle: 1800, vc: 79.2, vf: 126.0, rpmSlider: 220.5, frekSpindle: 60.0, frekSlider: 7.35 },
+                { dia: 15, rpmSpindle: 1800, vc: 84.8, vf: 136.8, rpmSlider: 239.4, frekSpindle: 60.0, frekSlider: 7.98 },
+                { dia: 16, rpmSpindle: 1800, vc: 90.5, vf: 135.0, rpmSlider: 236.3, frekSpindle: 60.0, frekSlider: 7.88 },
+                { dia: 17, rpmSpindle: 1800, vc: 96.1, vf: 135.0, rpmSlider: 236.3, frekSpindle: 60.0, frekSlider: 7.88 }
+            ]
+        };
+
+        let currentRecommended = null;
+        let currentPhotoBase64 = "";
+        let currentPhotoName = "";
+        let trialHistory = JSON.parse(localStorage.getItem('trial_drilling_p2_logs') || '[]');
+        // URL Web App Google Apps Script Anda sudah tertanam otomatis di bawah ini
+        let gasWebAppUrl = localStorage.getItem('trial_drilling_gas_url') || 'https://script.google.com/macros/s/AKfycbzcpmIhCcUIxZv43miR1UrpG8YwnyCsHvBrOzEQKmACS5TUVvlDJyXNknhhlf_9lq0/exec';
+
+        // =========================================================================
+        // 2. INITIALIZATION
+        // =========================================================================
+        window.onload = function() {
+            lucide.createIcons();
+            
+            // Set default date today
+            document.getElementById('tanggal').valueAsDate = new Date();
+            document.getElementById('gasUrlInput').value = gasWebAppUrl;
+
+            renderReferenceTables();
+            handleInsertChange();
+            renderHistoryTable();
+        };
+
+        // =========================================================================
+        // 3. LOGIKA PEMILIHAN INSERT & KALKULASI REKOMENDASI
+        // =========================================================================
+        function getSelectedInsert() {
+            return document.querySelector('input[name="tipeInsert"]:checked').value;
+        }
+
+        function handleInsertChange() {
+            const insertType = getSelectedInsert();
+            const diaSelect = document.getElementById('diameterDrill');
+            const prevDia = parseInt(diaSelect.value) || 13;
+
+            const list = DRILLING_PARAMS[insertType];
+            diaSelect.innerHTML = '';
+
+            list.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.dia;
+                opt.textContent = `Ø ${item.dia} mm ${item.highlight ? '★' : ''}`;
+                if (item.dia === prevDia) opt.selected = true;
+                diaSelect.appendChild(opt);
             });
+
+            calculateRecommendation();
         }
 
-        // Reset form
-        function resetForm() {
-            if(confirm("Apakah Anda yakin ingin mereset seluruh formulir laporan ini?")) {
-                document.getElementById('projectTitle').value = '';
-                document.getElementById('machineDescription').value = '';
-                document.getElementById('reportRemarks').value = '';
-                trialDataRecords = [{ parameter: '', measurement: '', evaluation: '' }];
-                actionTrials = [{ action: '', target: '', result: '' }];
-                picaRecords = [{ problem: '', action: '', dueDate: '', pic: '', rootCaused: '', note: '' }];
-                signatureRecords = [{ role: "Disusun Oleh,", name: "Ahmad Fauzi, S.T.", title: "Project Engineer" }];
-                uploadedImages = [];
-                renderImages();
-                renderAllForms();
+        function calculateRecommendation() {
+            const insertType = getSelectedInsert();
+            const dia = parseInt(document.getElementById('diameterDrill').value);
+            const tebal = parseFloat(document.getElementById('tebalMaterial').value) || 0;
+            const material = document.getElementById('jenisMaterial').value;
+
+            const param = DRILLING_PARAMS[insertType].find(p => p.dia === dia) || DRILLING_PARAMS[insertType][0];
+            currentRecommended = param;
+
+            // Update Panel Rekomendasi Kanan
+            document.getElementById('rec-title').textContent = `${insertType} - Ø ${param.dia} mm`;
+            document.getElementById('rec-badge').textContent = insertType === 'SPMX' ? '4 Sisi Potong' : '3 Sisi Potong';
+            document.getElementById('rec-frek-spindle').textContent = `${param.frekSpindle.toFixed(1)} Hz`;
+            document.getElementById('rec-rpm-spindle').textContent = `${param.rpmSpindle.toLocaleString()} RPM`;
+            document.getElementById('rec-frek-slider').textContent = `${param.frekSlider.toFixed(2)} Hz`;
+            document.getElementById('rec-rpm-slider').textContent = `${param.rpmSlider.toFixed(1)} RPM`;
+            document.getElementById('rec-vc').textContent = `${param.vc.toFixed(1)} m/min`;
+            document.getElementById('rec-vf').textContent = `${param.vf.toFixed(1)} mm/min`;
+
+            // Hitung Estimasi Waktu & Rasio L/D berdasarkan Tebal Material
+            const estTimeEl = document.getElementById('rec-est-time');
+            const ldRatioEl = document.getElementById('rec-ld-ratio');
+            const adviceEl = document.getElementById('rec-advice-box');
+
+            if (tebal > 0) {
+                // Jarak tempuh = tebal + 3mm (approach & breakthrough)
+                const travelDistance = tebal + 3;
+                const timeSec = (travelDistance / param.vf) * 60;
+                const ldRatio = (tebal / dia).toFixed(2);
+
+                estTimeEl.textContent = `~${timeSec.toFixed(1)} detik`;
+                ldRatioEl.textContent = `${ldRatio}x D`;
+
+                let adviceText = `Untuk tebal <strong>${tebal} mm</strong> dengan Ø ${dia} mm (Rasio ${ldRatio}xD): `;
+                if (tebal / dia > 3) {
+                    adviceText += `Lubang cukup dalam (>3xD). Pastikan tekanan <strong>through-coolant maksimal</strong> untuk evakuasi chip agar tidak macet.`;
+                    ldRatioEl.className = "font-semibold text-amber-400";
+                } else if (tebal <= 6) {
+                    adviceText += `Pelat tipis (≤6 mm). Hati-hati getaran saat awal masuk (entry), dapat menurunkan Frek. Slider ~5-10% jika bergetar.`;
+                    ldRatioEl.className = "font-semibold text-emerald-400";
+                } else {
+                    adviceText += `Rasio pengeboran ideal. Gunakan parameter standar tabel sebagai baseline awal trial.`;
+                    ldRatioEl.className = "font-semibold text-emerald-400";
+                }
+
+                if (material.includes('SUS304')) {
+                    adviceText += `<br><span class="text-amber-300 font-semibold mt-1 block">⚠️ Material Stainless: Disarankan turunkan Frek. Spindle 15-20% untuk mencegah insert cepat aus/panas.</span>`;
+                }
+
+                adviceEl.innerHTML = adviceText;
+            } else {
+                estTimeEl.textContent = `- detik`;
+                ldRatioEl.textContent = `-`;
+                adviceEl.innerHTML = `Masukkan <strong>Tebal Material (mm)</strong> untuk menghitung estimasi waktu tembus dan saran penyesuaian parameter.`;
             }
+
+            // Isi form input aktual secara otomatis
+            applyRecommendedToForm();
         }
 
-        // Trigger Browser Print
-        function triggerPrint() {
-            window.print();
+        function applyRecommendedToForm() {
+            if (!currentRecommended) return;
+            document.getElementById('aktualFrekSpindle').value = currentRecommended.frekSpindle.toFixed(1);
+            document.getElementById('aktualFrekSlider').value = currentRecommended.frekSlider.toFixed(2);
+            document.getElementById('aktualRpmSpindle').value = currentRecommended.rpmSpindle;
+            document.getElementById('aktualVc').value = currentRecommended.vc.toFixed(1);
+            document.getElementById('aktualVf').value = currentRecommended.vf.toFixed(1);
+            document.getElementById('aktualRpmSlider').value = currentRecommended.rpmSlider.toFixed(1);
         }
 
-        // Export to PDF using html2pdf with pristine image handling
-        function exportToPDF() {
-            const element = document.getElementById('reportPreview');
-            const btnText = document.getElementById('pdfBtnText');
-            const pdfBtn = document.getElementById('pdfBtn');
+        // Kalkulasi otomatis proporsional saat operator mengubah Hz di lapangan
+        function syncFromSpindleHz() {
+            const hz = parseFloat(document.getElementById('aktualFrekSpindle').value) || 0;
+            const dia = parseInt(document.getElementById('diameterDrill').value) || 13;
+            // Berdasarkan tabel: 60 Hz = 1800 RPM (rasio 30 RPM per 1 Hz)
+            const rpm = Math.round(hz * 30);
+            const vc = (Math.PI * dia * rpm) / 1000;
+            document.getElementById('aktualRpmSpindle').value = rpm;
+            document.getElementById('aktualVc').value = vc.toFixed(1);
+        }
 
-            btnText.innerText = 'Memproses PDF...';
-            pdfBtn.disabled = true;
+        function syncFromSliderHz() {
+            const hz = parseFloat(document.getElementById('aktualFrekSlider').value) || 0;
+            // Berdasarkan tabel: 6.83 Hz = 204.8 RPM (rasio ~30 RPM per 1 Hz), Vf = RPM Slider * 0.5714
+            const rpmSlider = hz * 30;
+            const vf = rpmSlider * (117.0 / 204.8);
+            document.getElementById('aktualRpmSlider').value = rpmSlider.toFixed(1);
+            document.getElementById('aktualVf').value = vf.toFixed(1);
+        }
 
-            const opt = {
-                margin:       5,
-                filename:     `Laporan_Trial_${(document.getElementById('projectTitle').value || 'Mesin').replace(/\s+/g, '_')}.pdf`,
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true, logging: false, letterRendering: true },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        // =========================================================================
+        // 4. RENDER TABEL REFERENSI SPMX & WCMX
+        // =========================================================================
+        function renderReferenceTables() {
+            const spmxBody = document.getElementById('table-spmx-body');
+            const wcmxBody = document.getElementById('table-wcmx-body');
+
+            spmxBody.innerHTML = DRILLING_PARAMS.SPMX.map(row => `
+                <tr class="${row.highlight ? 'bg-amber-50/80 font-medium' : 'hover:bg-slate-50'}">
+                    <td class="px-4 py-3 font-bold text-slate-900">${row.dia} mm ${row.highlight ? '<span class="ml-1 text-[10px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded">Ref</span>' : ''}</td>
+                    <td class="px-4 py-3">${row.rpmSpindle.toLocaleString()}</td>
+                    <td class="px-4 py-3">${row.vc.toFixed(1)}</td>
+                    <td class="px-4 py-3">${row.vf.toFixed(1)}</td>
+                    <td class="px-4 py-3">${row.rpmSlider.toFixed(1)}</td>
+                    <td class="px-4 py-3 font-bold text-blue-700">${row.frekSpindle.toFixed(1)} Hz</td>
+                    <td class="px-4 py-3 font-bold text-emerald-700">${row.frekSlider.toFixed(2)} Hz</td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="selectFromTable('SPMX', ${row.dia})" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg font-semibold transition">
+                            Gunakan
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            wcmxBody.innerHTML = DRILLING_PARAMS.WCMX.map(row => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-bold text-slate-900">${row.dia} mm</td>
+                    <td class="px-4 py-3">${row.rpmSpindle.toLocaleString()}</td>
+                    <td class="px-4 py-3">${row.vc.toFixed(1)}</td>
+                    <td class="px-4 py-3">${row.vf.toFixed(1)}</td>
+                    <td class="px-4 py-3">${row.rpmSlider.toFixed(1)}</td>
+                    <td class="px-4 py-3 font-bold text-blue-700">${row.frekSpindle.toFixed(1)} Hz</td>
+                    <td class="px-4 py-3 font-bold text-emerald-700">${row.frekSlider.toFixed(2)} Hz</td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="selectFromTable('WCMX', ${row.dia})" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-semibold transition">
+                            Gunakan
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function selectFromTable(type, dia) {
+            document.querySelector(`input[name="tipeInsert"][value="${type}"]`).checked = true;
+            handleInsertChange();
+            document.getElementById('diameterDrill').value = dia;
+            calculateRecommendation();
+            switchTab('form');
+            showToast(`Parameter ${type} Ø ${dia} mm diterapkan ke form!`, '🎯');
+        }
+
+        // =========================================================================
+        // 4B. KOMPRESI & PREVIEW FOTO HASIL MATERIAL
+        // =========================================================================
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            currentPhotoName = file.name;
+            document.getElementById('fotoFileName').textContent = `Memproses: ${file.name}...`;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Kompres gambar ke lebar maks 1024px agar ringan dikirim ke Google Apps Script
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 1024;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height && width > maxDim) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                    } else if (height > maxDim) {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.75);
+                    document.getElementById('fotoPreview').src = currentPhotoBase64;
+                    document.getElementById('fotoPreviewContainer').classList.remove('hidden');
+                    document.getElementById('fotoFileName').textContent = `${file.name} (Siap diupload)`;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto() {
+            currentPhotoBase64 = "";
+            currentPhotoName = "";
+            document.getElementById('fotoMaterial').value = "";
+            document.getElementById('fotoPreview').src = "";
+            document.getElementById('fotoPreviewContainer').classList.add('hidden');
+            document.getElementById('fotoFileName').textContent = "Belum ada foto dipilih (Otomatis dikompres sebelum upload)";
+        }
+
+        // =========================================================================
+        // 5. SIMPAN DATA & INTEGRASI GOOGLE APPS SCRIPT
+        // =========================================================================
+        function handleFormSubmit(e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('btnSubmit');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>Menyimpan Data...</span>`;
+
+            const payload = {
+                timestamp: new Date().toISOString(),
+                tanggal: document.getElementById('tanggal').value,
+                operator: document.getElementById('operator').value,
+                mesin: document.getElementById('mesin').value,
+                jenisMaterial: document.getElementById('jenisMaterial').value,
+                tebalMaterial: parseFloat(document.getElementById('tebalMaterial').value),
+                jumlahLubang: parseInt(document.getElementById('jumlahLubang').value) || 0,
+                tipeInsert: getSelectedInsert(),
+                diameterDrill: parseInt(document.getElementById('diameterDrill').value),
+                kodeInsert: document.getElementById('kodeInsert').value || '-',
+                kondisiInsert: document.getElementById('kondisiInsert').value,
+                // Standar Tabel
+                stdFrekSpindle: currentRecommended.frekSpindle,
+                stdFrekSlider: currentRecommended.frekSlider,
+                // Aktual Trial
+                aktualFrekSpindle: parseFloat(document.getElementById('aktualFrekSpindle').value),
+                aktualFrekSlider: parseFloat(document.getElementById('aktualFrekSlider').value),
+                aktualRpmSpindle: parseInt(document.getElementById('aktualRpmSpindle').value),
+                aktualVc: parseFloat(document.getElementById('aktualVc').value),
+                aktualVf: parseFloat(document.getElementById('aktualVf').value),
+                aktualRpmSlider: parseFloat(document.getElementById('aktualRpmSlider').value),
+                // Pengamatan & Parameter Tambahan (Beban Arus & Torsi Spindle/Slider)
+                ampereSpindle: document.getElementById('ampereSpindle').value || '-',
+                torsiSpindle: document.getElementById('torsiSpindle').value || '-',
+                ampereSlider: document.getElementById('ampereSlider').value || '-',
+                torsiSlider: document.getElementById('torsiSlider').value || '-',
+                statusCoolant: document.getElementById('statusCoolant').value,
+                bentukChip: document.getElementById('bentukChip').value,
+                kualitasLubang: document.getElementById('kualitasLubang').value,
+                statusTrial: document.getElementById('statusTrial').value,
+                catatan: document.getElementById('catatan').value || '-',
+                fotoBase64: currentPhotoBase64,
+                fotoName: currentPhotoName
             };
 
-            html2pdf().from(element).set(opt).save().then(() => {
-                btnText.innerText = 'Simpan PDF';
-                pdfBtn.disabled = false;
-            }).catch(err => {
-                console.error(err);
-                btnText.innerText = 'Simpan PDF';
-                pdfBtn.disabled = false;
-                alert('Gagal menghasilkan PDF. Silakan coba lagi.');
-            });
+            // Simpan ke LocalStorage (tanpa string base64 besar agar storage browser tidak penuh)
+            const localPayload = { ...payload, fotoBase64: currentPhotoBase64 ? 'Ada Foto' : '' };
+            trialHistory.unshift(localPayload);
+            localStorage.setItem('trial_drilling_p2_logs', JSON.stringify(trialHistory));
+            renderHistoryTable();
+
+            // Cek jika dijalankan di dalam Google Apps Script HtmlService
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(function(res) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                        removePhoto();
+                        showToast('Data & foto berhasil disimpan ke Google Spreadsheet!', '✅');
+                    })
+                    .withFailureHandler(function(err) {
+                        btn.disabled = false;
+                        btn.innerHTML = originalText;
+                        showToast('Tersimpan lokal. Gagal kirim ke Sheet: ' + err.message, '⚠️');
+                    })
+                    .simpanDataTrial(payload);
+            } 
+            // Cek jika menggunakan Web App URL eksternal
+            else if (gasWebAppUrl) {
+                fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                })
+                .then(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    removePhoto();
+                    showToast('Data & foto terkirim ke Google Spreadsheet!', '✅');
+                })
+                .catch(err => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    showToast('Tersimpan lokal (Mode Offline).', '💾');
+                });
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                showToast('Tersimpan di Riwayat Lokal! Hubungkan URL Kode.gs untuk sync otomatis.', '💾');
+            }
         }
 
-        // Initial execution on load
-        window.onload = function() {
-            renderAllForms();
-        };
+        function renderHistoryTable() {
+            const tbody = document.getElementById('history-table-body');
+            document.getElementById('history-count').textContent = trialHistory.length;
+
+            if (trialHistory.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada data trial yang dicatat.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = trialHistory.map(item => {
+                let badgeClass = 'bg-emerald-100 text-emerald-800';
+                if (item.statusTrial.includes('ADJUST')) badgeClass = 'bg-amber-100 text-amber-800';
+                if (item.statusTrial.includes('NG')) badgeClass = 'bg-rose-100 text-rose-800';
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-800">${item.tanggal}</div>
+                            <div class="text-xs text-slate-500">${item.operator}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-slate-800">Tebal ${item.tebalMaterial} mm</div>
+                            <div class="text-xs text-slate-500">${item.jenisMaterial}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="font-bold text-blue-700">${item.tipeInsert}</span> &bull; Ø ${item.diameterDrill} mm
+                            <div class="text-xs text-slate-500">${item.kodeInsert}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="text-xs"><span class="text-slate-500">Spindle:</span> <strong>${item.aktualFrekSpindle} Hz</strong></div>
+                            <div class="text-xs"><span class="text-slate-500">Slider:</span> <strong class="text-emerald-700">${item.aktualFrekSlider} Hz</strong></div>
+                        </td>
+                        <td class="px-4 py-3 text-xs">
+                            <div>Vf: <strong>${item.aktualVf}</strong> mm/min</div>
+                            <div>Vc: ${item.aktualVc} m/min</div>
+                        </td>
+                        <td class="px-4 py-3 text-xs">
+                            <div>${item.bentukChip}</div>
+                            <div class="text-slate-500 mt-0.5">
+                                <span class="font-medium text-blue-700">Spd:</span> ${item.ampereSpindle}A / ${item.torsiSpindle || item.cycleTime || '-'}% | 
+                                <span class="font-medium text-emerald-700">Sld:</span> ${item.ampereSlider || '-'}A / ${item.torsiSlider || '-'}%
+                            </div>
+                            ${item.fotoBase64 ? '<span class="inline-block mt-1 text-[10px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold">📷 Foto Terlampir</span>' : ''}
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass}">
+                                ${item.statusTrial}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportCSV() {
+            if (trialHistory.length === 0) {
+                showToast('Tidak ada data untuk di-export.', '⚠️');
+                return;
+            }
+            const headers = Object.keys(trialHistory[0]);
+            const csvRows = [
+                headers.join(','),
+                ...trialHistory.map(row => headers.map(field => `"${String(row[field]).replace(/"/g, '""')}"`).join(','))
+            ];
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Trial_Drilling_P2_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
+
+        // =========================================================================
+        // 6. UI NAVIGATION & MODALS
+        // =========================================================================
+        function switchTab(tabName) {
+            ['form', 'reference', 'history'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('border-blue-600', 'text-blue-600', 'bg-white', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+            activeBtn.classList.add('border-blue-600', 'text-blue-600', 'bg-white', 'font-semibold');
+        }
+
+        function openSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+        function saveGasUrl() {
+            gasWebAppUrl = document.getElementById('gasUrlInput').value.trim();
+            localStorage.setItem('trial_drilling_gas_url', gasWebAppUrl);
+            closeSettingsModal();
+            showToast('URL Google Apps Script berhasil disimpan!', '🔗');
+        }
+
+        function openScriptModal() {
+            document.getElementById('gasCodePreview').textContent = GAS_SOURCE_CODE;
+            document.getElementById('scriptModal').classList.remove('hidden');
+        }
+        function closeScriptModal() {
+            document.getElementById('scriptModal').classList.add('hidden');
+        }
+        function copyGasCode() {
+            const textarea = document.createElement('textarea');
+            textarea.value = GAS_SOURCE_CODE;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Kode.gs berhasil disalin ke clipboard!', '📋');
+        }
+
+        function showToast(msg, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // Template Kode.gs untuk ditampilkan di Modal
+        const GAS_SOURCE_CODE = `// Salin kode lengkap dari file Kode.gs yang disertakan di samping chat ini.`;
     </script>
 </body>
 </html>
