@@ -545,12 +545,20 @@
         <!-- TAB 4: GRAFIK & DIAGRAM PARETO BEBAN MOTOR -->
         <div id="view-chart" class="hidden space-y-6">
             <!-- Header & Kontrol Filter Metrik -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h3 class="font-bold text-slate-800 text-lg">Analisis Beban Motor (Diagram Pareto)</h3>
-                    <p class="text-xs text-slate-500">Diurutkan dari setingan <strong>Spindle / Slider (Hz)</strong> dengan beban tertinggi ke terendah.</p>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">Analisis Beban Motor (Diagram Pareto)</h3>
+                        <p class="text-xs text-slate-500">Diurutkan dari setingan <strong>Spindle / Slider (Hz)</strong> dengan beban tertinggi ke terendah.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <label for="chartMesinFilter" class="text-xs font-bold text-slate-600 uppercase whitespace-nowrap">Filter Mesin:</label>
+                        <select id="chartMesinFilter" onchange="renderParetoChart()" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="ALL">Semua Mesin</option>
+                        </select>
+                    </div>
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
                     <button onclick="setChartMetric('torsiSpindle')" id="metric-torsiSpindle" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition">Torsi Spindle (%)</button>
                     <button onclick="setChartMetric('ampereSpindle')" id="metric-ampereSpindle" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Arus Spindle (A)</button>
                     <button onclick="setChartMetric('torsiSlider')" id="metric-torsiSlider" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Torsi Slider (%)</button>
@@ -1209,15 +1217,34 @@
             };
             const meta = metricLabels[currentChartMetric];
 
-            // Kelompokkan data berdasarkan kombinasi setingan Spindle Hz & Slider Hz
+            // Isi opsi dropdown Filter Mesin secara otomatis dari riwayat trial
+            const mesinFilterEl = document.getElementById('chartMesinFilter');
+            const selectedMesin = mesinFilterEl ? mesinFilterEl.value : 'ALL';
+            if (mesinFilterEl) {
+                const uniqueMesin = [...new Set(trialHistory.map(item => (item.mesin || 'Mesin Drilling P2').trim()))].sort();
+                mesinFilterEl.innerHTML = `<option value="ALL">Semua Mesin</option>` +
+                    uniqueMesin.map(m => `<option value="${m}">${m}</option>`).join('');
+                mesinFilterEl.value = uniqueMesin.includes(selectedMesin) ? selectedMesin : 'ALL';
+            }
+            const activeMesin = mesinFilterEl ? mesinFilterEl.value : 'ALL';
+
+            // Filter data berdasarkan nama mesin jika tidak memilih "ALL"
+            const filteredHistory = activeMesin === 'ALL'
+                ? trialHistory
+                : trialHistory.filter(item => (item.mesin || 'Mesin Drilling P2').trim() === activeMesin);
+
+            // Kelompokkan data berdasarkan kombinasi setingan Spindle Hz & Slider Hz (dan nama mesin saat ALL)
             const groups = {};
-            trialHistory.forEach(item => {
+            filteredHistory.forEach(item => {
                 const rawVal = parseFloat(String(item[currentChartMetric]).replace(',', '.'));
                 if (isNaN(rawVal) || rawVal <= 0) return;
 
                 const spd = item.aktualFrekSpindle ?? '-';
                 const sld = item.aktualFrekSlider ?? '-';
-                const key = `Spd ${spd}Hz / Sld ${sld}Hz`;
+                const mesinName = (item.mesin || 'Mesin Drilling P2').trim();
+                const key = activeMesin === 'ALL'
+                    ? `[${mesinName}] Spd ${spd}Hz / Sld ${sld}Hz`
+                    : `Spd ${spd}Hz / Sld ${sld}Hz`;
 
                 if (!groups[key]) {
                     groups[key] = { sum: 0, count: 0 };
