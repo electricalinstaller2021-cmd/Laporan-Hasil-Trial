@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js untuk Grafik & Diagram Pareto -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -83,6 +85,10 @@
             <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex items-center space-x-2 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50">
                 <i data-lucide="history" class="w-4 h-4"></i>
                 <span>Riwayat Trial (<span id="history-count">0</span>)</span>
+            </button>
+            <button onclick="switchTab('chart')" id="tab-chart" class="tab-btn flex items-center space-x-2 px-4 py-2.5 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>Grafik & Pareto</span>
             </button>
         </div>
 
@@ -496,45 +502,45 @@
             </div>
         </div>
 
-        <!-- TAB 3: RIWAYAT TRIAL -->
-        <div id="view-history" class="hidden space-y-4">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+        <!-- TAB 4: GRAFIK & DIAGRAM PARETO BEBAN MOTOR -->
+        <div id="view-chart" class="hidden space-y-6">
+            <!-- Header & Kontrol Filter Metrik -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h3 class="font-bold text-slate-800 text-lg">Log Data Trial Drilling</h3>
-                    <p class="text-xs text-slate-500">Data tersimpan secara lokal di browser dan terkirim otomatis ke Google Spreadsheet jika URL Web App dikonfigurasi.</p>
+                    <h3 class="font-bold text-slate-800 text-lg">Analisis Beban Motor (Diagram Pareto)</h3>
+                    <p class="text-xs text-slate-500">Diurutkan dari setingan <strong>Spindle / Slider (Hz)</strong> dengan beban tertinggi ke terendah.</p>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <button onclick="fetchFromSpreadsheet()" id="btnSync" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                        <span>Sync Spreadsheet</span>
-                    </button>
-                    <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition">
-                        <i data-lucide="download" class="w-4 h-4"></i>
-                        <span>Export CSV</span>
-                    </button>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setChartMetric('torsiSpindle')" id="metric-torsiSpindle" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white transition">Torsi Spindle (%)</button>
+                    <button onclick="setChartMetric('ampereSpindle')" id="metric-ampereSpindle" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Arus Spindle (A)</button>
+                    <button onclick="setChartMetric('torsiSlider')" id="metric-torsiSlider" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Torsi Slider (%)</button>
+                    <button onclick="setChartMetric('ampereSlider')" id="metric-ampereSlider" class="metric-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Arus Slider (A)</button>
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs sm:text-sm text-left">
-                        <thead class="bg-slate-100 text-slate-700 text-xs uppercase font-bold border-b border-slate-200">
-                            <tr>
-                                <th class="px-4 py-3">Tanggal / Operator</th>
-                                <th class="px-4 py-3">Material & Tebal</th>
-                                <th class="px-4 py-3">Tool & Insert</th>
-                                <th class="px-4 py-3">Spindle / Slider (Hz)</th>
-                                <th class="px-4 py-3">Vf / Vc</th>
-                                <th class="px-4 py-3">Hasil & Chip</th>
-                                <th class="px-4 py-3">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="history-table-body" class="divide-y divide-slate-200">
-                            <tr>
-                                <td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada data trial yang dicatat.</td>
-                            </tr>
-                        </tbody>
-                    </table>
+            <!-- Kartu Ringkasan KPI -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                    <span class="text-xs font-semibold text-slate-500 uppercase">Setingan Beban Tertinggi</span>
+                    <div id="kpi-top-setting" class="text-lg font-extrabold text-rose-600 mt-1">-</div>
+                    <div id="kpi-top-value" class="text-xs text-slate-500 mt-0.5">Belum ada data numerik</div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                    <span class="text-xs font-semibold text-slate-500 uppercase">Rata-rata Beban</span>
+                    <div id="kpi-avg-value" class="text-lg font-extrabold text-slate-800 mt-1">-</div>
+                    <div id="kpi-metric-label" class="text-xs text-slate-500 mt-0.5">Torsi Spindle (%)</div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                    <span class="text-xs font-semibold text-slate-500 uppercase">Variasi Setingan (Hz)</span>
+                    <div id="kpi-group-count" class="text-lg font-extrabold text-blue-600 mt-1">0 Setingan</div>
+                    <div class="text-xs text-slate-500 mt-0.5">Kombinasi Spindle & Slider</div>
+                </div>
+            </div>
+
+            <!-- Area Canvas Diagram Pareto -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="relative w-full h-80 sm:h-96">
+                    <canvas id="paretoChart"></canvas>
                 </div>
             </div>
         </div>
@@ -1139,8 +1145,150 @@
         // =========================================================================
         // 6. UI NAVIGATION & MODALS
         // =========================================================================
+        let currentChartMetric = 'torsiSpindle';
+        let paretoChartInstance = null;
+
+        function setChartMetric(metric) {
+            currentChartMetric = metric;
+            document.querySelectorAll('.metric-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white', 'font-bold');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'font-semibold');
+            });
+            const activeBtn = document.getElementById(`metric-${metric}`);
+            activeBtn.classList.remove('bg-slate-100', 'text-slate-600', 'font-semibold');
+            activeBtn.classList.add('bg-blue-600', 'text-white', 'font-bold');
+            renderParetoChart();
+        }
+
+        function renderParetoChart() {
+            const metricLabels = {
+                torsiSpindle: { label: 'Torsi Spindle (%)', unit: '%', color: '#2563eb' },
+                ampereSpindle: { label: 'Arus Spindle (A)', unit: 'A', color: '#0284c7' },
+                torsiSlider: { label: 'Torsi Slider (%)', unit: '%', color: '#059669' },
+                ampereSlider: { label: 'Arus Slider (A)', unit: 'A', color: '#10b981' }
+            };
+            const meta = metricLabels[currentChartMetric];
+
+            // Kelompokkan data berdasarkan kombinasi setingan Spindle Hz & Slider Hz
+            const groups = {};
+            trialHistory.forEach(item => {
+                const rawVal = parseFloat(String(item[currentChartMetric]).replace(',', '.'));
+                if (isNaN(rawVal) || rawVal <= 0) return;
+
+                const spd = item.aktualFrekSpindle ?? '-';
+                const sld = item.aktualFrekSlider ?? '-';
+                const key = `Spd ${spd}Hz / Sld ${sld}Hz`;
+
+                if (!groups[key]) {
+                    groups[key] = { sum: 0, count: 0 };
+                }
+                groups[key].sum += rawVal;
+                groups[key].count += 1;
+            });
+
+            // Hitung rata-rata tiap setingan lalu urutkan tertinggi -> terendah (Prinsip Pareto)
+            const sorted = Object.keys(groups).map(key => ({
+                label: key,
+                value: Number((groups[key].sum / groups[key].count).toFixed(2)),
+                count: groups[key].count
+            })).sort((a, b) => b.value - a.value);
+
+            const totalSum = sorted.reduce((acc, cur) => acc + cur.value, 0);
+            let cumulative = 0;
+            const cumulativePercent = sorted.map(item => {
+                cumulative += item.value;
+                return totalSum > 0 ? Number(((cumulative / totalSum) * 100).toFixed(1)) : 0;
+            });
+
+            // Update KPI Cards
+            document.getElementById('kpi-metric-label').textContent = meta.label;
+            document.getElementById('kpi-group-count').textContent = `${sorted.length} Setingan`;
+            if (sorted.length > 0) {
+                document.getElementById('kpi-top-setting').textContent = sorted[0].label;
+                document.getElementById('kpi-top-value').textContent = `Rata-rata ${sorted[0].value} ${meta.unit} (dari ${sorted[0].count} trial)`;
+                const overallAvg = (totalSum / sorted.length).toFixed(2);
+                document.getElementById('kpi-avg-value').textContent = `${overallAvg} ${meta.unit}`;
+            } else {
+                document.getElementById('kpi-top-setting').textContent = '-';
+                document.getElementById('kpi-top-value').textContent = 'Belum ada data numerik';
+                document.getElementById('kpi-avg-value').textContent = '-';
+            }
+
+            // Render / Update Chart.js
+            const canvas = document.getElementById('paretoChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            if (paretoChartInstance) {
+                paretoChartInstance.destroy();
+            }
+
+            paretoChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(d => d.label),
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: `Rata-rata ${meta.label}`,
+                            data: sorted.map(d => d.value),
+                            backgroundColor: meta.color,
+                            borderRadius: 6,
+                            yAxisID: 'y'
+                        },
+                        {
+                            type: 'line',
+                            label: 'Kumulatif (%)',
+                            data: cumulativePercent,
+                            borderColor: '#e11d48',
+                            backgroundColor: '#e11d48',
+                            borderWidth: 2,
+                            tension: 0.25,
+                            pointRadius: 4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: meta.label,
+                                font: { weight: 'bold' }
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 100,
+                            grid: { drawOnChartArea: false },
+                            title: {
+                                display: true,
+                                text: 'Kumulatif (%)',
+                                font: { weight: 'bold' }
+                            },
+                            ticks: {
+                                callback: v => v + '%'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         function switchTab(tabName) {
-            ['form', 'reference', 'history'].forEach(t => {
+            ['form', 'reference', 'history', 'chart'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.add('hidden');
                 const btn = document.getElementById(`tab-${t}`);
                 btn.classList.remove('border-blue-600', 'text-blue-600', 'bg-white', 'font-semibold');
@@ -1151,6 +1299,10 @@
             const activeBtn = document.getElementById(`tab-${tabName}`);
             activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
             activeBtn.classList.add('border-blue-600', 'text-blue-600', 'bg-white', 'font-semibold');
+
+            if (tabName === 'chart') {
+                renderParetoChart();
+            }
         }
 
         function openSettingsModal() {
